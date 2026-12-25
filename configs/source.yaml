@@ -1,0 +1,10 @@
+# Pinned StatsBomb open-data snapshot.
+#
+# The raw files (~23 GB with history, ~16 GB checkout) are never committed.
+# `make raw-data` restores the in-scope files from this exact commit, so every
+# run is reproducible without storing the dataset in Git.
+
+statsbomb_open_data:
+  repo: "https://github.com/statsbomb/open-data"
+  commit: "4b73468fc5b0f1950f9f66fada70ad3a4f9327cb"
+  snapshot_date: "2026-09-07"

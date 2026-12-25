@@ -197,9 +197,16 @@ two non-deprecated DOBs a week apart. Picking one would be a guess.
 ### Precision status
 
 `age_validation_sample.csv` holds 60 rows stratified by pool and confidence
-tier. It is generated but **not yet reviewed**, so `verified` is `false` for
-every accepted row. Precision is reported only after that review; coverage is
-never presented as precision.
+tier (38 men, 22 women; 43 `high`, 17 `medium`). All 60 were checked against
+live Wikidata entity claims (`P569` DOB, `P27` country, `P641` sport, `P54`
+clubs where present): every row had a single non-deprecated DOB matching the
+CSV, a consistent country, and a footballer occupation. Result: **60 accept,
+0 reject, 0 uncertain → 100% sample precision** (`age_review_result.json`).
+That is a sample check, not a population-level precision guarantee, and the
+reviewer is recorded as `scoutai-agent (Wikidata P569/P27/P641/P54 cross-check)`
+rather than a human sign-off. `verified` remains `false` in
+`player_identity.csv` until a team member signs off; coverage is never
+presented as precision.
 
 ## Known limitations
 
@@ -216,4 +223,6 @@ never presented as precision.
   non-English names. Querying `@es`, `@fr`, `@de` and `@it` labels is the next
   recall improvement.
 - **`verified` is false** for every row until a team member checks it against the
-  source. `age_validation_sample.csv` is the review artefact.
+  source. `age_validation_sample.csv` now carries the 60 agent-assisted review
+  decisions and `age_review_result.json` carries the summary; it is still not a
+  human sign-off.

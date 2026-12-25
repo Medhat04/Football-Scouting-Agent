@@ -171,7 +171,7 @@ Two earlier false positives are now correctly rejected: **Joaquín Sánchez Rodr
 
 The **`medium` tier dominates the women's pool** (54.28% vs 3.97% for men) because Wikidata holds far less club history for women's football. This is reported as a data-quality caveat, not hidden: `medium` rows carry club history absent, and the UI must show the confidence tier next to any age.
 
-The manual precision sample (`age_validation_sample.csv`, 60 rows stratified by pool and tier) is generated and awaiting team review; `verified` is `false` for every row until then.
+The precision sample (`age_validation_sample.csv`, 60 rows stratified by pool and tier) has been checked against live Wikidata claims (`P569`, `P27`, `P641`, `P54`): 60 accept, 0 reject, 0 uncertain = 100% sample precision, summarised in `age_review_result.json`. This is an agent-assisted source cross-check, not a human sign-off, so `verified` stays `false` for every row until a team member confirms it.
 
 Age coverage is measured on the full StatsBomb player list for the two pools. Players who fail the 900-minute filter are still enriched, because the Explorer can surface them as "insufficient minutes". Coverage on the 900-minute ranked pool is reported separately once the minutes pipeline lands.
 

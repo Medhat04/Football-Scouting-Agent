@@ -1,0 +1,50 @@
+# Position -> role map for fair, role-aware ranking.
+#
+# The 25 StatsBomb position ids are partitioned exactly once. A player is
+# ranked against peers with the same primary role in the same pool; secondary
+# roles are context only. See docs/ranking.md for the v1 decisions.
+version: 1
+
+roles:
+  GK:
+    label: Goalkeeper
+    position_ids: [1]
+  CB:
+    label: Center back
+    position_ids: [3, 4, 5]
+  FB:
+    label: Full back
+    position_ids: [2, 6]
+  WB:
+    label: Wing back
+    position_ids: [7, 8]
+  DM:
+    label: Defensive midfield
+    position_ids: [9, 10, 11]
+  CM:
+    label: Central midfield
+    position_ids: [13, 14, 15]
+  W:
+    label: Wide midfield / winger
+    position_ids: [12, 16, 17, 21]
+  AM:
+    label: Attacking midfield
+    position_ids: [18, 19, 20]
+  ST:
+    label: Striker
+    position_ids: [22, 23, 24, 25]
+
+ambiguous_decisions:
+  - positions: [12, 16]
+    names: [Right Midfield, Left Midfield]
+    decision: "grouped with wingers (W), not central midfield (CM)"
+    reason: >-
+      Their on-pitch width and event profile (crosses, carries, wide duels)
+      match RW/LW in this data. Central midfield is reserved for 13/14/15.
+      This is a v1 decision and can be changed in this file only.
+  - positions: [22, 23, 24, 25]
+    names: [Right Center Forward, Center Forward, Left Center Forward, Secondary Striker]
+    decision: "one ST role"
+    reason: >-
+      Splitting center and secondary strikers leaves too few players in some
+      pools for a stable percentile. Keep them together at v1.
