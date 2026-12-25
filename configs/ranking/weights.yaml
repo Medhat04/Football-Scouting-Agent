@@ -1,0 +1,127 @@
+# Ranking v1: deterministic, role-aware, pool-local.
+#
+# Every metric below is a `per90_*` column from player_season.csv. There is no
+# age, name, team prestige or money in the score. Percentiles are computed
+# among eligible players of the SAME pool and SAME primary role only.
+#
+# v1 deliberately uses equal weights (weight_overrides is empty). The sets are
+# role-specific so a goalkeeper is not compared on dribbles or a striker on
+# goalkeeper claims. Change weights here, not in code.
+version: 1
+method: weighted_percentile_mean
+default_weight: 1.0
+# A group below this size is still ranked for completeness, but must not be
+# shown as a "top 10": one or two eligible players cannot support that claim.
+min_group_size_for_display: 10
+
+lower_is_better:
+  - aerial_losses
+  - gk_goals_conceded
+  - gk_penalties_conceded
+  - fouls_committed
+  - own_goals
+
+metrics_by_role:
+  GK:
+    - gk_saves
+    - gk_goals_conceded
+    - gk_claims
+    - gk_punches
+    - gk_smothers
+    - gk_sweeper
+    - gk_penalties_conceded
+    - passes_completed
+    - progressive_passes
+    - clearances
+  CB:
+    - tackles_won
+    - interceptions
+    - blocks
+    - clearances
+    - head_clearances
+    - head_passes
+    - aerial_losses
+    - passes_completed
+    - progressive_passes
+    - pressures
+    - recoveries
+  FB:
+    - tackles_won
+    - interceptions
+    - recoveries
+    - aerial_losses
+    - passes_completed
+    - progressive_passes
+    - crosses
+    - crosses_completed
+    - progressive_carries
+    - dribbles_completed
+  WB:
+    - tackles_won
+    - interceptions
+    - recoveries
+    - aerial_losses
+    - passes_completed
+    - progressive_passes
+    - crosses
+    - crosses_completed
+    - progressive_carries
+    - dribbles_completed
+  DM:
+    - tackles_won
+    - interceptions
+    - blocks
+    - recoveries
+    - pressures
+    - aerial_losses
+    - fouls_committed
+    - passes_completed
+    - progressive_passes
+  CM:
+    - passes_completed
+    - progressive_passes
+    - key_passes
+    - xa
+    - xg
+    - progressive_carries
+    - dribbles_completed
+    - recoveries
+    - pressures
+    - tackles_won
+  W:
+    - crosses
+    - crosses_completed
+    - progressive_carries
+    - dribbles_completed
+    - key_passes
+    - xa
+    - xg
+    - shots
+    - passes_completed
+    - progressive_passes
+  AM:
+    - key_passes
+    - xa
+    - xg
+    - shots
+    - shots_on_target
+    - touches_in_box
+    - dribbles_completed
+    - progressive_passes
+    - passes_completed
+    - recoveries
+  ST:
+    - goals
+    - xg
+    - shots
+    - shots_on_target
+    - touches_in_box
+    - key_passes
+    - xa
+    - dribbles_completed
+    - progressive_carries
+
+# Empty at baseline. Example of a sensitivity run:
+#   ST:
+#     goals: 2.0
+weight_overrides: {}

@@ -1,0 +1,61 @@
+# Selection scope for the scouting product.
+#
+# A player-season is eligible only if it belongs to exactly one of the pools
+# below and the player reached `min_minutes` inside that pool-season.
+# Pools are never merged: every ranking, percentile and report is computed
+# within a single pool.
+#
+# `competition_id` / `season_id` are StatsBomb ids taken from
+# open-data/data/competitions.json.
+
+version: 1
+min_minutes: 900
+
+pools:
+  men_club_2015_16:
+    label: "Men's club football 2015/16"
+    gender: male
+    competitions:
+      - competition_id: 2
+        season_id: 27
+        competition_name: "Premier League"
+        season_name: "2015/2016"
+      - competition_id: 11
+        season_id: 27
+        competition_name: "La Liga"
+        season_name: "2015/2016"
+      - competition_id: 12
+        season_id: 27
+        competition_name: "Serie A"
+        season_name: "2015/2016"
+      - competition_id: 7
+        season_id: 27
+        competition_name: "Ligue 1"
+        season_name: "2015/2016"
+
+  women_club_2023_24:
+    label: "Women's club football 2023/24"
+    gender: female
+    competitions:
+      - competition_id: 182
+        season_id: 281
+        competition_name: "Liga F"
+        season_name: "2023/2024"
+      - competition_id: 37
+        season_id: 281
+        competition_name: "FA Women's Super League"
+        season_name: "2023/2024"
+      - competition_id: 131
+        season_id: 281
+        competition_name: "Serie A Women"
+        season_name: "2023/2024"
+      - competition_id: 135
+        season_id: 281
+        competition_name: "Frauen Bundesliga"
+        season_name: "2023/2024"
+      # NWSL runs on a calendar year, so the season label is "2023" even
+      # though it is stored in the 2023/24 pool.
+      - competition_id: 49
+        season_id: 107
+        competition_name: "NWSL"
+        season_name: "2023"
