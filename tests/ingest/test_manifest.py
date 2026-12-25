@@ -210,6 +210,15 @@ def test_write_and_check_manifest(tmp_path):
     check_manifest(payload, out)
 
 
+def test_check_manifest_accepts_crlf_checkout(tmp_path):
+    raw = make_raw(tmp_path)
+    payload = build_manifest(PIN, MEN, raw)
+    out = tmp_path / "manifest.json"
+    write_manifest(payload, out)
+    out.write_bytes(out.read_bytes().replace(b"\n", b"\r\n"))
+    check_manifest(payload, out)
+
+
 def test_check_manifest_detects_stale_file(tmp_path):
     raw = make_raw(tmp_path)
     payload = build_manifest(PIN, MEN, raw)
