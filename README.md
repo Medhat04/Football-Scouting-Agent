@@ -12,7 +12,7 @@ data layer that an LLM agent can query **without ever computing or inventing a n
 | Phase | Status | Branch |
 |---|---|---|
 | Data pipeline, identity/age enrichment, roles, ranking v1 + sensitivity | ✅ Done, merged to `main` | `feat/data-pipeline` |
-| Deterministic tool layer over the ranking tables | ⏳ Next | `feat/tool-layer` |
+| Deterministic tool layer over the ranking tables | ✅ Done, on `feat/tool-layer` | `feat/tool-layer` |
 | LLM agent + RAG (LangGraph, prompts, guardrails, ChromaDB) | ⏳ Planned | `feat/llm-agent-rag` |
 | FastAPI backend + Streamlit UI | ⏳ Planned | `feat/app-api-ui` |
 | Docker, CI/CD, deployment | ⏳ Planned | `feat/mlops-deploy` |
@@ -35,7 +35,15 @@ Optional:
 make manifest                       # maintainer-only, run on the full upstream checkout
 make sensitivity                    # weight-perturbation robustness check (178 runs)
 python scripts/fetch_raw_data.py --check   # verify the raw snapshot is complete
+python scripts/run_tool.py contracts       # the four deterministic tool contracts
 ```
+
+## Tools
+
+The LLM agent will only call the four deterministic tools in `scoutai/tools/`,
+which read `ranking.csv` and `player_season.csv` and never compute a score or
+invent a number: `rank_role`, `search_players`, `compare_players`,
+`get_player_profile`. See `docs/tools.md` for contracts, guardrails and CLI examples.
 
 On Windows PowerShell, set `$env:PYTHONIOENCODING='utf-8'` before running Python
 commands that print non-ASCII player names.
@@ -106,9 +114,10 @@ scoutai/
   identity/   name/country/club normalisation and Wikidata candidate scoring
   features/   minutes, player_match, player_season
   ranking/    percentile scoring, contributions, sensitivity helpers
-scripts/      reproducible CLI build/validation/fetch steps
-tests/        206 unit tests (94.54% coverage)
-docs/         setup, data dictionary, ranking, age enrichment, level-0 audit
+  tools/      deterministic tool contracts, guardrails and implementations
+scripts/      reproducible CLI build/validation/fetch/tool steps
+tests/        281 unit tests (94.85% coverage)
+docs/         setup, data dictionary, ranking, tools, age enrichment, level-0 audit
 assets/       proposal diagrams and deck generators
 ```
 
@@ -118,12 +127,13 @@ assets/       proposal diagrams and deck generators
 - `docs/data_dictionary.md` — metric definitions and table schemas
 - `docs/age_enrichment.md` — Wikidata matching, confidence tiers, validation
 - `docs/ranking.md` — ranking v1 rules, roles, sensitivity
+- `docs/tools.md` — deterministic tools, guardrails and CLI
 - `docs/statsbomb_level0.md` — raw data audit
 - `Plan - Football Scouting Agent.md` — full engineering plan and decisions
 
 ## Verification
 
-Current `main`: **206 tests passed, 94.54% coverage**, `ruff` clean,
+Current branch: **281 tests passed, 94.85% coverage**, `ruff` clean,
 `python scripts/build_manifest.py --check` passes,
 `player_match` reconciliation passes (`goals + own_goals` = match scores = 6,364).
 

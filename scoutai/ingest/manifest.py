@@ -220,6 +220,8 @@ def check_manifest(payload: dict, path: Path) -> None:
     if not path.is_file():
         raise ManifestError(f"manifest not found: {path}")
     expected = manifest_text(payload).encode("utf-8")
-    actual = path.read_bytes()
+    # Git may check out the committed file with CRLF on Windows; line endings
+    # are not part of the manifest contract, its content is.
+    actual = path.read_bytes().replace(b"\r\n", b"\n")
     if actual != expected:
         raise ManifestError(f"manifest is stale: {path} differs from a fresh build; rerun build_manifest.py")
