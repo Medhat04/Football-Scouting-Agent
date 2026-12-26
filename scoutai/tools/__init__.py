@@ -1,6 +1,6 @@
 """Deterministic tools over the finished scouting tables."""
 
-from scoutai.tools.context import ToolContext, ToolError, as_bool, as_float, as_int, read_csv_rows
+from scoutai.tools.context import ToolContext, ToolError, as_bool, as_float, as_int, as_text, read_csv_rows
 from scoutai.tools.guards import (
     age_context,
     minutes_threshold_context,
@@ -29,6 +29,7 @@ __all__ = [
     "as_bool",
     "as_float",
     "as_int",
+    "as_text",
     "compare_players",
     "get_player_profile",
     "minutes_threshold_context",
