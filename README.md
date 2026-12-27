@@ -12,9 +12,9 @@ data layer that an LLM agent can query **without ever computing or inventing a n
 | Phase | Status | Branch |
 |---|---|---|
 | Data pipeline, identity/age enrichment, roles, ranking v1 + sensitivity | ✅ Done, merged to `main` | `feat/data-pipeline` |
-| Deterministic tool layer over the ranking tables | ✅ Done, on `feat/tool-layer` | `feat/tool-layer` |
-| LLM agent + qualitative RAG (Gemini free tier, guardrails, number verifier) | ✅ Done, on `feat/llm-agent-rag` | `feat/llm-agent-rag` |
-| FastAPI backend + Streamlit UI | ⏳ Planned | `feat/app-api-ui` |
+| Deterministic tool layer over the ranking tables | ✅ Done, merged to `main` | `feat/tool-layer` |
+| LLM agent + qualitative RAG (Gemini free tier, guardrails, number verifier) | ✅ Done, merged to `main` | `feat/llm-agent-rag` |
+| FastAPI backend + Streamlit UI | ✅ Done, on `feat/app-api-ui` | `feat/app-api-ui` |
 | Docker, CI/CD, deployment | ⏳ Planned | `feat/mlops-deploy` |
 
 ## Quick start
@@ -62,6 +62,18 @@ python scripts/run_agent.py "مين أحسن مهاجم في الرجالة؟"  
 ```
 
 See `docs/agent_rag.md`.
+
+## API and UI
+
+```powershell
+python scripts/run_api.py                 # FastAPI at http://127.0.0.1:8000
+python scripts/run_ui.py                  # Streamlit UI (API must be running)
+```
+
+Endpoints: `/health`, `/metadata`, `/players`, `/rank`, `/compare`, `/report`,
+`/ask`. The UI has five pages (Player Explorer, Role Ranking, Compare,
+AI Scouting Report, Data & Method) and always shows the active pool, season,
+900-minute rule and data version. See `docs/api_ui.md`.
 
 On Windows PowerShell, set `$env:PYTHONIOENCODING='utf-8'` before running Python
 commands that print non-ASCII player names.
@@ -133,9 +145,13 @@ scoutai/
   features/   minutes, player_match, player_season
   ranking/    percentile scoring, contributions, sensitivity helpers
   tools/      deterministic tool contracts, guardrails and implementations
-scripts/      reproducible CLI build/validation/fetch/tool steps
-tests/        281 unit tests (94.85% coverage)
-docs/         setup, data dictionary, ranking, tools, age enrichment, level-0 audit
+  agent/      grounded Gemini workflow, qualitative RAG, number verifier
+  api/        FastAPI endpoints and deterministic cited report
+  ui/         HTTP client used by the Streamlit UI
+ui/           Streamlit app (five pages)
+scripts/      reproducible CLI build/validation/fetch/tool/API/UI steps
+tests/        offline fixture test suite (80% coverage gate)
+docs/         setup, data dictionary, ranking, tools, agent, API/UI, age enrichment, level-0 audit
 assets/       proposal diagrams and deck generators
 ```
 
@@ -147,16 +163,16 @@ assets/       proposal diagrams and deck generators
 - `docs/ranking.md` — ranking v1 rules, roles, sensitivity
 - `docs/tools.md` — deterministic tools, guardrails and CLI
 - `docs/agent_rag.md` — Gemini agent, qualitative RAG, and number verification
+- `docs/api_ui.md` — FastAPI endpoints, Streamlit UI and offline tests
 - `docs/statsbomb_level0.md` — raw data audit
 - `Plan - Football Scouting Agent.md` — full engineering plan and decisions
 
 ## Verification
 
-Current `main` baseline (data + tools): **281 tests passed, 94.85% coverage**.
-`feat/llm-agent-rag` adds agent/RAG tests (full suite currently **343 passed,
-94.01% coverage**), `ruff` clean, `python scripts/build_manifest.py --check`
-passes, and `player_match` reconciliation passes (`goals + own_goals` = match
-scores = 6,364).
+Full offline suite: **368 tests passed, ≥80% coverage gate**, `ruff` clean,
+`python scripts/build_manifest.py --check` passes, and `player_match`
+reconciliation passes (`goals + own_goals` = match scores = 6,364).
+Exact test count and coverage are printed by `make test`.
 
 ## Attribution
 
