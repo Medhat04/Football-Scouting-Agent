@@ -8,8 +8,10 @@ version = "0.1.0"
 description = "AI football scouting and player recruitment agent"
 requires-python = ">=3.11"
 dependencies = [
+    "google-genai>=1.0.0",
     "pandas>=2.0",
     "PyYAML>=6.0",
+    "python-dotenv>=1.0.0",
     "requests>=2.31",
 ]
 

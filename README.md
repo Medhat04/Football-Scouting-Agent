@@ -13,7 +13,7 @@ data layer that an LLM agent can query **without ever computing or inventing a n
 |---|---|---|
 | Data pipeline, identity/age enrichment, roles, ranking v1 + sensitivity | ✅ Done, merged to `main` | `feat/data-pipeline` |
 | Deterministic tool layer over the ranking tables | ✅ Done, on `feat/tool-layer` | `feat/tool-layer` |
-| LLM agent + RAG (LangGraph, prompts, guardrails, ChromaDB) | ⏳ Planned | `feat/llm-agent-rag` |
+| LLM agent + qualitative RAG (Gemini free tier, guardrails, number verifier) | ✅ Done, on `feat/llm-agent-rag` | `feat/llm-agent-rag` |
 | FastAPI backend + Streamlit UI | ⏳ Planned | `feat/app-api-ui` |
 | Docker, CI/CD, deployment | ⏳ Planned | `feat/mlops-deploy` |
 
@@ -40,10 +40,28 @@ python scripts/run_tool.py contracts       # the four deterministic tool contrac
 
 ## Tools
 
-The LLM agent will only call the four deterministic tools in `scoutai/tools/`,
+The LLM agent only calls the four deterministic tools in `scoutai/tools/`,
 which read `ranking.csv` and `player_season.csv` and never compute a score or
 invent a number: `rank_role`, `search_players`, `compare_players`,
 `get_player_profile`. See `docs/tools.md` for contracts, guardrails and CLI examples.
+
+## Agent (Gemini + qualitative RAG)
+
+The agent in `scoutai/agent/` takes an Arabic/English question, parses it
+deterministically, calls one tool, retrieves qualitative knowledge (roles/metrics/limits
+only, no player numbers), drafts a plain Egyptian Arabic report with Gemini, then
+verifies that every number in the report came from tool output. If verification fails,
+it fails closed and returns the table only.
+
+```powershell
+$env:PYTHONIOENCODING='utf-8'
+copy .env.example .env   # put your free GEMINI_API_KEY (no card)
+
+python scripts/run_agent.py --offline "مين أحسن مهاجم في الرجالة؟"   # no API call
+python scripts/run_agent.py "مين أحسن مهاجم في الرجالة؟"             # uses Gemini
+```
+
+See `docs/agent_rag.md`.
 
 On Windows PowerShell, set `$env:PYTHONIOENCODING='utf-8'` before running Python
 commands that print non-ASCII player names.
@@ -128,14 +146,17 @@ assets/       proposal diagrams and deck generators
 - `docs/age_enrichment.md` — Wikidata matching, confidence tiers, validation
 - `docs/ranking.md` — ranking v1 rules, roles, sensitivity
 - `docs/tools.md` — deterministic tools, guardrails and CLI
+- `docs/agent_rag.md` — Gemini agent, qualitative RAG, and number verification
 - `docs/statsbomb_level0.md` — raw data audit
 - `Plan - Football Scouting Agent.md` — full engineering plan and decisions
 
 ## Verification
 
-Current branch: **281 tests passed, 94.85% coverage**, `ruff` clean,
-`python scripts/build_manifest.py --check` passes,
-`player_match` reconciliation passes (`goals + own_goals` = match scores = 6,364).
+Current `main` baseline (data + tools): **281 tests passed, 94.85% coverage**.
+`feat/llm-agent-rag` adds agent/RAG tests (full suite currently **343 passed,
+94.01% coverage**), `ruff` clean, `python scripts/build_manifest.py --check`
+passes, and `player_match` reconciliation passes (`goals + own_goals` = match
+scores = 6,364).
 
 ## Attribution
 
