@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "source_commit": "4b73468fc5b0f1950f9f66fada70ad3a4f9327cb",
+  "source_snapshot_date": "2026-09-07",
+  "tables": {
+    "player_season.csv": {
+      "sha256": "62fbded6923f8c6db9ab89c94a88c531ae6ede7bbd6e2f0d9fd0ce31995ab203",
+      "rows": 4286,
+      "bytes": 1879416
+    },
+    "ranking.csv": {
+      "sha256": "a2fff8a0e3c820c0d1a25979702d4c386288fc2d16e8cf8d3042274e049c468a",
+      "rows": 2194,
+      "bytes": 734313
+    }
+  }
+}

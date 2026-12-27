@@ -15,7 +15,7 @@ data layer that an LLM agent can query **without ever computing or inventing a n
 | Deterministic tool layer over the ranking tables | ✅ Done, merged to `main` | `feat/tool-layer` |
 | LLM agent + qualitative RAG (Gemini free tier, guardrails, number verifier) | ✅ Done, merged to `main` | `feat/llm-agent-rag` |
 | FastAPI backend + Streamlit UI | ✅ Done, on `feat/app-api-ui` | `feat/app-api-ui` |
-| Docker, CI/CD, deployment | ⏳ Planned | `feat/mlops-deploy` |
+| Docker, CI/CD, deployment | ✅ Done, on `feat/mlops-deploy` | `feat/mlops-deploy` |
 
 ## Quick start
 
@@ -27,6 +27,7 @@ make raw-data         # restore 4,586 in-scope files (6.80 GiB) from the pinned 
 make data             # rebuild player_match, player_season and ranking from data/manifest.json
 make test             # pytest with 80% coverage gate
 make lint             # ruff check scoutai tests scripts
+make up               # Docker Compose: API + UI (free, no key needed offline)
 ```
 
 Optional:
@@ -34,6 +35,9 @@ Optional:
 ```bash
 make manifest                       # maintainer-only, run on the full upstream checkout
 make sensitivity                    # weight-perturbation robustness check (178 runs)
+make runtime-check                  # verify the pinned 2.5 MB runtime snapshot
+make drift                          # compare processed tables with the pinned snapshot
+make eval                           # write the evaluation ledger
 python scripts/fetch_raw_data.py --check   # verify the raw snapshot is complete
 python scripts/run_tool.py contracts       # the four deterministic tool contracts
 ```
@@ -146,12 +150,16 @@ scoutai/
   ranking/    percentile scoring, contributions, sensitivity helpers
   tools/      deterministic tool contracts, guardrails and implementations
   agent/      grounded Gemini workflow, qualitative RAG, number verifier
-  api/        FastAPI endpoints and deterministic cited report
+  api/        FastAPI endpoints, structured logs, metrics and deterministic cited report
   ui/         HTTP client used by the Streamlit UI
+  monitoring/ metrics, drift report and evaluation ledger
 ui/           Streamlit app (five pages)
-scripts/      reproducible CLI build/validation/fetch/tool/API/UI steps
+docker/       API and UI containerfiles; docker-compose.yml runs both
+.github/workflows/  CI (lint/tests), CD (GHCR images on main), weekly drift/eval
+data/runtime/ pinned 2.5 MB runtime snapshot with SHA256 hashes
+scripts/      reproducible CLI build/validation/fetch/tool/API/UI/deploy steps
 tests/        offline fixture test suite (80% coverage gate)
-docs/         setup, data dictionary, ranking, tools, agent, API/UI, age enrichment, level-0 audit
+docs/         setup, data dictionary, ranking, tools, agent, API/UI, MLOps, age enrichment, level-0 audit
 assets/       proposal diagrams and deck generators
 ```
 
@@ -164,6 +172,7 @@ assets/       proposal diagrams and deck generators
 - `docs/tools.md` — deterministic tools, guardrails and CLI
 - `docs/agent_rag.md` — Gemini agent, qualitative RAG, and number verification
 - `docs/api_ui.md` — FastAPI endpoints, Streamlit UI and offline tests
+- `docs/mlops.md` — runtime snapshot, CI/CD, Docker, drift, metrics and evaluation
 - `docs/statsbomb_level0.md` — raw data audit
 - `Plan - Football Scouting Agent.md` — full engineering plan and decisions
 

@@ -1,0 +1,29 @@
+# FastAPI backend container.
+# Build from the repository root:
+#   docker build -f docker/Dockerfile.api -t scoutai-api .
+FROM python:3.11-slim
+
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PIP_NO_CACHE_DIR=1 \
+    SCOUTAI_SEASON_CSV=/app/data/runtime/player_season.csv \
+    SCOUTAI_RANKING_CSV=/app/data/runtime/ranking.csv
+
+WORKDIR /app
+COPY pyproject.toml README.md ./
+RUN pip install --no-cache-dir .
+
+COPY configs/ ./configs/
+COPY data/manifest.json ./data/manifest.json
+COPY data/runtime/ ./data/runtime/
+COPY scoutai/ ./scoutai/
+COPY scripts/run_api.py ./scripts/run_api.py
+
+RUN useradd --create-home appuser && chown -R appuser:appuser /app
+USER appuser
+
+EXPOSE 8000
+HEALTHCHECK --interval=30s --timeout=3s --start-period=15s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"
+
+CMD ["python", "scripts/run_api.py", "--host", "0.0.0.0", "--port", "8000"]

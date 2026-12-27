@@ -1,0 +1,47 @@
+name: Drift and evaluation
+
+# Weekly + manual (F5) check of the pinned runtime snapshot and evaluation ledger.
+# On a runner that also has data/processed/ from `make data`, run
+# `python scripts/check_drift.py` to compare live tables with the reference.
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  snapshot-and-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - run: python -m pip install -e ".[dev]"
+
+      - name: Verify pinned runtime snapshot
+        run: python scripts/sync_runtime.py --check
+
+      - name: Write evaluation ledger
+        run: python scripts/log_eval.py --out eval-report.json
+
+      - name: Optional drift check when processed tables exist
+        run: |
+          if [ -f data/processed/ranking.csv ]; then
+            python scripts/check_drift.py --out drift-report.json
+          else
+            echo "No data/processed/ranking.csv on this runner; snapshot integrity verified."
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: evaluation-report
+          path: |
+            eval-report.json
+            drift-report.json
+          if-no-files-found: ignore
