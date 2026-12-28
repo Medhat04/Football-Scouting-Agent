@@ -8,6 +8,11 @@ endpoints and requiring no key for offline use.
 
 from __future__ import annotations
 
+import json
+import logging
+import os
+import time
+from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, Request
@@ -16,6 +21,7 @@ from fastapi.responses import JSONResponse
 from scoutai.agent import AgentConfigError, AgentWorkflow, GeminiClient, LLMError, load_agent_config
 from scoutai.api.report import build_cited_report
 from scoutai.api.schemas import AskQuery, CompareQuery, PlayerQuery, RankQuery, ReportQuery
+from scoutai.monitoring import RequestMetrics
 from scoutai.tools import (
     ToolContext,
     ToolError,
@@ -25,6 +31,25 @@ from scoutai.tools import (
 )
 
 VERSION = "0.1.0"
+PROJECT_ROOT = Path(__file__).resolve().parents[2]
+logger = logging.getLogger("scoutai.api")
+LLM_PATHS = frozenset({"/ask", "/report"})
+
+
+def _context_paths() -> dict[str, Path]:
+    """Resolve the two runtime CSVs: explicit env, processed, or pinned snapshot."""
+    season_env = os.getenv("SCOUTAI_SEASON_CSV")
+    ranking_env = os.getenv("SCOUTAI_RANKING_CSV")
+    if season_env and ranking_env:
+        return {"season_csv": Path(season_env), "ranking_csv": Path(ranking_env)}
+    processed_season = PROJECT_ROOT / "data" / "processed" / "player_season.csv"
+    processed_ranking = PROJECT_ROOT / "data" / "processed" / "ranking.csv"
+    if processed_season.is_file() and processed_ranking.is_file():
+        return {"season_csv": processed_season, "ranking_csv": processed_ranking}
+    return {
+        "season_csv": PROJECT_ROOT / "data" / "runtime" / "player_season.csv",
+        "ranking_csv": PROJECT_ROOT / "data" / "runtime" / "ranking.csv",
+    }
 
 
 class DataUnavailableError(RuntimeError):
@@ -52,6 +77,29 @@ def create_app(
     app = FastAPI(title="ScoutAI Football Scouting API", version=VERSION)
     app.state.context = context
     app.state.generator = generator
+    app.state.metrics = RequestMetrics()
+
+    @app.middleware("http")
+    async def observe_requests(request: Request, call_next: Any) -> Any:
+        started = time.perf_counter()
+        response = await call_next(request)
+        duration_ms = round((time.perf_counter() - started) * 1000, 2)
+        path = request.url.path
+        deterministic = path not in LLM_PATHS
+        app.state.metrics.record(path, response.status_code, duration_ms, deterministic=deterministic)
+        logger.info(
+            json.dumps(
+                {
+                    "event": "request",
+                    "method": request.method,
+                    "path": path,
+                    "status": response.status_code,
+                    "duration_ms": duration_ms,
+                    "deterministic": deterministic,
+                }
+            )
+        )
+        return response
 
     @app.exception_handler(ToolError)
     async def tool_error_handler(_: Request, error: ToolError) -> JSONResponse:
@@ -72,7 +120,7 @@ def create_app(
     def get_context(request: Request) -> ToolContext:
         if request.app.state.context is None:
             try:
-                request.app.state.context = ToolContext.from_paths()
+                request.app.state.context = ToolContext.from_paths(**_context_paths())
             except ToolError as error:
                 raise DataUnavailableError(error) from None
         return request.app.state.context
@@ -85,6 +133,10 @@ def create_app(
     @app.get("/health")
     def health() -> dict[str, Any]:
         return {"status": "ok", "version": VERSION}
+
+    @app.get("/metrics")
+    def metrics(request: Request) -> dict[str, Any]:
+        return {"version": VERSION, **request.app.state.metrics.snapshot()}
 
     @app.get("/metadata")
     def metadata(request: Request) -> dict[str, Any]:
@@ -147,8 +199,6 @@ def create_app(
     @app.post("/ask")
     def ask(query: AskQuery, request: Request) -> dict[str, Any]:
         ctx = get_context(request)
-        if isinstance(ctx, JSONResponse):
-            return ctx  # type: ignore[return-value]
         generator = None if query.offline else get_generator(request)
         return AgentWorkflow(ctx, generator=generator).ask(query.question, offline=query.offline).to_dict()
 

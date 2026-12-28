@@ -2,6 +2,7 @@
 data/processed/
 data/interim/
 data/raw/
+data/evaluations/
 open-data/
 
 # Python

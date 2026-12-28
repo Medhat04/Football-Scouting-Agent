@@ -1,0 +1,26 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.api
+    image: scoutai-api:local
+    ports:
+      - "8000:8000"
+    environment:
+      # Passed at runtime only; never baked into the image.
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+    restart: unless-stopped
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile.web
+    image: scoutai-web:local
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "8501:8501"
+    environment:
+      SCOUTAI_API_URL: http://api:8000
+    restart: unless-stopped

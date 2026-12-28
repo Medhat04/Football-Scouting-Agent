@@ -1,4 +1,4 @@
-.PHONY: install test coverage lint audit raw-data manifest player-match validate-player-match player-season ranking sensitivity data age-players age-enrich age-offline age-validate clean
+.PHONY: install test coverage lint audit raw-data manifest player-match validate-player-match player-season ranking sensitivity data age-players age-enrich age-offline age-validate runtime runtime-check drift eval up clean
 
 PYTHON ?= python
 
@@ -51,6 +51,21 @@ age-offline:
 
 age-validate:
 	$(PYTHON) scripts/validate_age_mapping.py
+
+runtime: ranking
+	$(PYTHON) scripts/sync_runtime.py
+
+runtime-check:
+	$(PYTHON) scripts/sync_runtime.py --check
+
+drift:
+	$(PYTHON) scripts/check_drift.py
+
+eval:
+	$(PYTHON) scripts/log_eval.py
+
+up:
+	docker compose up --build
 
 clean:
 	$(PYTHON) -c "import shutil, pathlib; [shutil.rmtree(p, ignore_errors=True) for p in ('.pytest_cache', 'htmlcov', '.coverage')]"

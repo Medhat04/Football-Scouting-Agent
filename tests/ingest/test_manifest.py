@@ -4,12 +4,13 @@ import json
 
 import pytest
 
-from scoutai.data.pools import Competition, Pool, PoolSet
-from scoutai.data.source import SourcePin
+from scoutai.data.pools import PROJECT_ROOT, Competition, Pool, PoolSet, load_pools
+from scoutai.data.source import SourcePin, load_source
 from scoutai.ingest.manifest import (
     MANIFEST_VERSION,
     ManifestError,
     build_manifest,
+    check_committed_manifest,
     check_manifest,
     index_all_match_ids,
     index_matches,
@@ -234,3 +235,59 @@ def test_check_manifest_requires_file(tmp_path):
     payload = build_manifest(PIN, MEN, raw)
     with pytest.raises(ManifestError, match="not found"):
         check_manifest(payload, tmp_path / "missing.json")
+
+
+def test_check_committed_manifest_matches_real_configs():
+    payload = check_committed_manifest(PROJECT_ROOT / "data" / "manifest.json", load_source(), load_pools())
+    assert payload["manifest_version"] == MANIFEST_VERSION
+    assert sum(block["matches"] for block in payload["scope"]["pools"].values()) == 2288
+
+
+def test_check_committed_manifest_accepts_crlf_and_detects_drift(tmp_path):
+    raw = make_raw(tmp_path)
+    payload = build_manifest(PIN, MEN, raw)
+    out = tmp_path / "manifest.json"
+    write_manifest(payload, out)
+    out.write_bytes(out.read_bytes().replace(b"\n", b"\r\n"))
+    assert check_committed_manifest(out, PIN, MEN)["scope"]["min_minutes"] == 900
+
+    broken = json.loads(out.read_text(encoding="utf-8"))
+    broken["source"]["commit"] = "b" * 40
+    out.write_text(json.dumps(broken), encoding="utf-8")
+    with pytest.raises(ManifestError, match="source does not match"):
+        check_committed_manifest(out, PIN, MEN)
+
+    broken = json.loads(manifest_text(payload))
+    broken["scope"]["pools"]["p"]["match_ids"] = [102, 101]
+    out.write_text(json.dumps(broken), encoding="utf-8")
+    with pytest.raises(ManifestError, match="unique and sorted"):
+        check_committed_manifest(out, PIN, MEN)
+
+    broken = json.loads(manifest_text(payload))
+    broken["files"]["events"]["present"] = 1
+    out.write_text(json.dumps(broken), encoding="utf-8")
+    with pytest.raises(ManifestError, match="events counts are incomplete"):
+        check_committed_manifest(out, PIN, MEN)
+
+    for edit, message in [
+        (lambda p: p.update(manifest_version=99), "version mismatch"),
+        (lambda p: p["scope"].update(min_minutes=600), "min_minutes"),
+        (lambda p: p["scope"]["pools"].update(extra={}), "pools do not match"),
+        (lambda p: p["scope"]["pools"]["p"].update(label="Other"), "pool metadata"),
+        (lambda p: p["scope"]["pools"]["p"]["competition_seasons"][0].update(season_id=99), "competition seasons"),
+        (lambda p: p["scope"]["pools"]["p"]["competition_seasons"][0].update(matches=1), "competition match totals"),
+        (lambda p: p["scope"]["pools"]["p"].update(matches=99), "match count differs"),
+        (lambda p: p["files"]["lineups"].update(present=1), "lineups counts are incomplete"),
+        (lambda p: p["files"]["metadata"].update(expected=99), "metadata count differs"),
+    ]:
+        broken = json.loads(manifest_text(payload))
+        edit(broken)
+        out.write_text(json.dumps(broken), encoding="utf-8")
+        with pytest.raises(ManifestError, match=message):
+            check_committed_manifest(out, PIN, MEN)
+
+    out.write_text("{bad json", encoding="utf-8")
+    with pytest.raises(ManifestError, match="not valid JSON"):
+        check_committed_manifest(out, PIN, MEN)
+    with pytest.raises(ManifestError, match="not found"):
+        check_committed_manifest(tmp_path / "missing.json", PIN, MEN)
