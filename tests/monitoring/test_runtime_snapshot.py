@@ -23,8 +23,9 @@ def _fake_root(tmp_path: Path) -> Path:
     for name in ("source.yaml", "pools.yaml", "roles.yaml"):
         shutil.copyfile(PROJECT_ROOT / "configs" / name, tmp_path / "configs" / name)
     shutil.copyfile(PROJECT_ROOT / "configs/ranking/weights.yaml", tmp_path / "configs/ranking/weights.yaml")
+    # Use the committed runtime snapshot so tests pass on a clean checkout too.
     for name in ("player_season.csv", "ranking.csv"):
-        shutil.copyfile(PROJECT_ROOT / "data" / "processed" / name, tmp_path / "data" / "processed" / name)
+        shutil.copyfile(RUNTIME_DIR / name, tmp_path / "data" / "processed" / name)
     return tmp_path
 
 

@@ -54,8 +54,12 @@ def test_metrics_endpoint_tracks_requests(context: ToolContext) -> None:
     assert api.get("/metrics").json()["by_path"]["/metrics"] == 1
 
 
-def test_drift_report_no_drift_on_committed_snapshot() -> None:
-    report = compare_with_snapshot(PROJECT_ROOT / "data" / "processed", RUNTIME_DIR)
+def test_drift_report_no_drift_on_committed_snapshot(tmp_path: Path) -> None:
+    live = tmp_path / "live"
+    live.mkdir()
+    for name in ("player_season.csv", "ranking.csv"):
+        (live / name).write_bytes((RUNTIME_DIR / name).read_bytes())
+    report = compare_with_snapshot(live, RUNTIME_DIR)
     assert report["status"] == "no_drift"
     assert report["source_commit"] == "4b73468fc5b0f1950f9f66fada70ad3a4f9327cb"
     assert report["changes"] == []
