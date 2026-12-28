@@ -11,8 +11,8 @@ from __future__ import annotations
 import argparse
 import csv
 import hashlib
+import io
 import json
-import shutil
 import sys
 from pathlib import Path
 from typing import Any
@@ -27,21 +27,18 @@ SNAPSHOT_NAME = "snapshot.json"
 TABLES = ("player_season.csv", "ranking.csv")
 
 
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    return digest.hexdigest()
+def normalized_bytes(path: Path) -> bytes:
+    """Read bytes with LF endings so hashes match across Windows and Linux."""
+    return path.read_bytes().replace(b"\r\n", b"\n")
 
 
-def row_count(path: Path) -> int:
-    with path.open("r", encoding="utf-8", newline="") as handle:
-        return sum(1 for _ in csv.DictReader(handle))
+def row_count(data: bytes) -> int:
+    return sum(1 for _ in csv.DictReader(io.StringIO(data.decode("utf-8"), newline="")))
 
 
 def describe(path: Path) -> dict[str, Any]:
-    return {"sha256": sha256_file(path), "rows": row_count(path), "bytes": path.stat().st_size}
+    data = normalized_bytes(path)
+    return {"sha256": hashlib.sha256(data).hexdigest(), "rows": row_count(data), "bytes": len(data)}
 
 
 def make_snapshot(root: Path = PROJECT_ROOT) -> dict[str, Any]:
@@ -49,9 +46,15 @@ def make_snapshot(root: Path = PROJECT_ROOT) -> dict[str, Any]:
     runtime = root / "data" / "runtime"
     runtime.mkdir(parents=True, exist_ok=True)
     source = load_source(root / "configs" / "source.yaml")
-    files = {name: describe(processed / name) for name in TABLES}
+    files: dict[str, Any] = {}
     for name in TABLES:
-        shutil.copyfile(processed / name, runtime / name)
+        data = normalized_bytes(processed / name)
+        (runtime / name).write_bytes(data)
+        files[name] = {
+            "sha256": hashlib.sha256(data).hexdigest(),
+            "rows": row_count(data),
+            "bytes": len(data),
+        }
     snapshot = {
         "version": 1,
         "source_commit": source.commit,

@@ -4,14 +4,14 @@
   "source_snapshot_date": "2026-09-07",
   "tables": {
     "player_season.csv": {
-      "sha256": "62fbded6923f8c6db9ab89c94a88c531ae6ede7bbd6e2f0d9fd0ce31995ab203",
+      "sha256": "070e75eb19220dff8921f6bd9d6d442382acad95a4edd7c6f4d1f02915b15802",
       "rows": 4286,
-      "bytes": 1879416
+      "bytes": 1875129
     },
     "ranking.csv": {
-      "sha256": "a2fff8a0e3c820c0d1a25979702d4c386288fc2d16e8cf8d3042274e049c468a",
+      "sha256": "97b025eb0e8916175fa785ea10821df0d4dc67b4c96c5981f8f9b7dfba5034bf",
       "rows": 2194,
-      "bytes": 734313
+      "bytes": 732118
     }
   }
 }

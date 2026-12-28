@@ -1,0 +1,4 @@
+# Fixed LF line endings for the pinned runtime snapshot so SHA256 hashes are
+# identical on Windows, macOS and Linux CI checkouts.
+data/runtime/*.csv text eol=lf
+data/runtime/*.json text eol=lf

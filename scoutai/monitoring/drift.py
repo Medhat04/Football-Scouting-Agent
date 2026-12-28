@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import hashlib
+import io
 import json
 from pathlib import Path
 from typing import Any
@@ -14,13 +15,9 @@ TABLES = ("player_season.csv", "ranking.csv")
 
 
 def _digest_and_rows(path: Path) -> tuple[str, int]:
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(chunk)
-    with path.open("r", encoding="utf-8", newline="") as handle:
-        rows = sum(1 for _ in csv.DictReader(handle))
-    return digest.hexdigest(), rows
+    data = path.read_bytes().replace(b"\r\n", b"\n")
+    rows = sum(1 for _ in csv.DictReader(io.StringIO(data.decode("utf-8"), newline="")))
+    return hashlib.sha256(data).hexdigest(), rows
 
 
 def _top10_by_group(rows: list[dict[str, str]]) -> dict[tuple[str, str], list[str]]:
