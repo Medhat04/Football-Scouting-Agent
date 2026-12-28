@@ -30,7 +30,7 @@ jobs:
         run: python -m pytest --cov=scoutai --cov-fail-under=80
 
       - name: Manifest contract
-        run: python scripts/build_manifest.py --check
+        run: python scripts/build_manifest.py --check-committed
 
       - name: Pinned runtime snapshot
         run: python scripts/sync_runtime.py --check

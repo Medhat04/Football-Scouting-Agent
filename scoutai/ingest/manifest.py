@@ -225,3 +225,71 @@ def check_manifest(payload: dict, path: Path) -> None:
     actual = path.read_bytes().replace(b"\r\n", b"\n")
     if actual != expected:
         raise ManifestError(f"manifest is stale: {path} differs from a fresh build; rerun build_manifest.py")
+
+
+def check_committed_manifest(path: Path, pin: SourcePin, pools: PoolSet) -> dict:
+    """Validate the committed manifest against the config pins without raw data.
+
+    CI runs on a clean checkout where the 6.8 GiB raw snapshot is absent. This
+    check verifies the contract that does not require raw files: source pin,
+    pool definitions, competition seasons, match-id sets and file counts.
+    """
+    if not path.is_file():
+        raise ManifestError(f"manifest not found: {path}")
+    try:
+        payload = json.loads(path.read_bytes().replace(b"\r\n", b"\n").decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as error:
+        raise ManifestError(f"manifest is not valid JSON: {path}: {error}") from error
+
+    expected_source = {"repo": pin.repo, "commit": pin.commit, "snapshot_date": pin.snapshot_date}
+    if payload.get("source") != expected_source:
+        raise ManifestError("manifest source does not match configs/source.yaml")
+    if payload.get("manifest_version") != MANIFEST_VERSION:
+        raise ManifestError("manifest version mismatch")
+
+    scope = payload.get("scope", {})
+    if scope.get("min_minutes") != pools.min_minutes:
+        raise ManifestError("manifest min_minutes does not match configs/pools.yaml")
+    pool_blocks = scope.get("pools", {})
+    if set(pool_blocks) != set(pools.pools):
+        raise ManifestError("manifest pools do not match configs/pools.yaml")
+
+    total_matches = 0
+    for name, pool in pools.pools.items():
+        block = pool_blocks[name]
+        ids = block.get("match_ids", [])
+        if block.get("label") != pool.label or block.get("gender") != pool.gender:
+            raise ManifestError(f"manifest pool metadata differs for {name}")
+        if len(ids) != len(set(ids)) or ids != sorted(ids):
+            raise ManifestError(f"manifest match_ids for {name} are not unique and sorted")
+        if block.get("matches") != len(ids):
+            raise ManifestError(f"manifest match count differs for {name}")
+        expected_competitions = [
+            {
+                "competition_id": competition.competition_id,
+                "season_id": competition.season_id,
+                "competition_name": competition.competition_name,
+                "season_name": competition.season_name,
+            }
+            for competition in pool.competitions
+        ]
+        # Compare competition-season keys and names in config order.
+        actual_competitions = [
+            {key: entry.get(key) for key in ("competition_id", "season_id", "competition_name", "season_name")}
+            for entry in block.get("competition_seasons", [])
+        ]
+        if actual_competitions != expected_competitions:
+            raise ManifestError(f"manifest competition seasons differ for {name}")
+        if sum(entry.get("matches", 0) for entry in block.get("competition_seasons", [])) != len(ids):
+            raise ManifestError(f"manifest competition match totals differ for {name}")
+        total_matches += len(ids)
+
+    files = payload.get("files", {})
+    expected_metadata = 1 + len(pools.match_keys)
+    for kind in ("events", "lineups"):
+        block = files.get(kind, {})
+        if block.get("expected") != total_matches or block.get("present") != total_matches:
+            raise ManifestError(f"manifest {kind} counts are incomplete")
+    if files.get("metadata", {}).get("expected") != expected_metadata:
+        raise ManifestError("manifest metadata count differs from configs/pools.yaml")
+    return payload
