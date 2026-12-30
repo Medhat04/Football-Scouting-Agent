@@ -21,7 +21,7 @@ latency**, not model training or accuracy claims.
 2. **CI (`.github/workflows/ci.yml`)** — runs on every push and PR, free:
    - `ruff check scoutai tests scripts`
    - `pytest --cov=scoutai --cov-fail-under=80`
-   - `python scripts/build_manifest.py --check`
+   - `python scripts/build_manifest.py --check-committed`
    - `python scripts/sync_runtime.py --check`
    - FastAPI smoke test on the pinned snapshot (`/health`, `/metadata`, `/rank`)
 

@@ -4,17 +4,18 @@ The raw StatsBomb checkout is **~16 GB on disk** and **~23 GB including its Git
 history**. GitHub is not a data store: files above 100 MB are rejected, and a
 repository should stay well under 1 GB. None of the raw data is committed.
 
-The repository stays at **~1 MB** (code, configs, docs, tests, proposal deck).
-The data is restored from a pinned commit on demand.
+The repository stays at **~3.6 MB** (code, configs, docs, tests,
+`data/manifest.json` and the committed `data/runtime/` snapshot).
+The raw data is restored from a pinned commit on demand.
 
 ## What is committed
 
 | Committed | Ignored (`.gitignore`) |
 |---|---|
-| `scoutai/`, `scripts/`, `tests/` | `open-data/` (raw snapshot, 16 GB) |
-| `configs/pools.yaml`, `configs/source.yaml` | `data/processed/` (regenerated) |
-| `docs/`, `Makefile`, `pyproject.toml` | `data/raw/`, `data/interim/` |
-| `data/reference/` drift snapshot (small) | caches, `.venv`, coverage |
+| `scoutai/`, `scripts/`, `tests/`, `ui/`, `docker/` | `open-data/` (raw snapshot, 16 GB) |
+| `configs/`, `data/manifest.json` | `data/processed/` (regenerated) |
+| `data/runtime/` (2.5 MB pinned CSV snapshot + SHA256) | `data/raw/`, `data/interim/`, `data/evaluations/` |
+| `docs/`, `Makefile`, `pyproject.toml`, `.github/workflows/` | `.env`, caches, `.venv`, coverage |
 
 `configs/source.yaml` pins the exact upstream commit:
 
@@ -109,11 +110,12 @@ source.
 ## CI and deployment
 
 - **CI** never downloads the raw data. Tests run on small fixtures in
-  `tests/fixtures/` (a couple of trimmed match files), so a PR check finishes in
-  seconds.
-- **Deployment** ships only processed artifacts. `player_season` is ~4.3k rows;
-  its parquet is a few MB, so the Docker image stays small and the app does not
-  need StatsBomb access at runtime.
+  `tests/fixtures/` and on the committed `data/runtime/` snapshot; the manifest
+  contract is checked without raw files via `build_manifest.py --check-committed`,
+  so a PR check finishes in seconds.
+- **Deployment** ships only the pinned `data/runtime/` CSVs (~2.5 MB, 4,286
+  `player_season` rows + 2,194 `ranking` rows), baked into the small Docker images.
+  The app does not need StatsBomb access at runtime.
 
 ## First push checklist
 
