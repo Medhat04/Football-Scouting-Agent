@@ -60,6 +60,7 @@ class ParsedRequest:
     pool: str | None = None
     role: str | None = None
     intent: str | None = None
+    name_query: str | None = None
     reasons: tuple[str, ...] = field(default_factory=tuple)
     unsupported: bool = False
 
@@ -75,12 +76,53 @@ def _matches(text: str, pattern: str) -> bool:
     return re.search(pattern, text, re.IGNORECASE) is not None
 
 
+def _term_hit(text: str, term: str) -> bool:
+    """Match ASCII terms on word boundaries so 'men' cannot match inside 'women'."""
+    lowered = text.casefold()
+    needle = term.casefold()
+    if needle.isascii() and all(ch.isalpha() or ch.isspace() for ch in needle):
+        return re.search(r"(?<!\w)" + re.escape(needle) + r"(?!\w)", lowered) is not None
+    return needle in lowered
+
+
+def extract_search_name(question: str) -> str | None:
+    """Extract a free-text player-name query from a search question.
+
+    Returns ``None`` for role-only or generic searches such as
+    "دور على لاعبة في الستات" or "search striker men".
+    """
+    text = question or ""
+    search_pattern = next(pattern for intent, pattern in INTENT_PATTERNS if intent == "search")
+    text = re.sub(search_pattern, " ", text, flags=re.IGNORECASE)
+    for terms in POOL_PATTERNS.values():
+        for term in terms:
+            needle = re.escape(term)
+            if term.isascii() and all(ch.isalpha() or ch.isspace() for ch in term):
+                needle = r"(?<!\w)" + needle + r"(?!\w)"
+            text = re.sub(needle, " ", text, flags=re.IGNORECASE)
+    for _role, pattern in ROOTS:
+        # Keep role words that are part of a player's actual name (e.g. "Striker 01").
+        text = re.sub(r"(?:" + pattern + r")(?!\s*\d)", " ", text, flags=re.IGNORECASE)
+    text = re.sub(
+        r"(?<!\S)(?:في|من|عن|اللاعب|اللاعبة|لاعب|لاعبة|الاسم|اسم|عايز|عاوز|اللي|اللى|ال)(?!\S)"
+        r"|\b(?:a|an|the|for|me|please|player)\b",
+        " ",
+        text,
+        flags=re.IGNORECASE,
+    )
+    text = re.sub(r"[؟?،,.:;!\"'()\[\]{}<>/\\|@#$%^&*+=~`_-]", " ", text)
+    text = re.sub(r"\s+", " ", text).strip()
+    if len(text) < 2 or re.fullmatch(r"\d+", text):
+        return None
+    return text
+
+
 def detect_pool(question: str) -> tuple[str | None, str | None]:
     """Return ``(pool, ambiguity_reason)``; never guess a pool."""
     hits = [
         pool
         for pool, terms in POOL_PATTERNS.items()
-        if any(term.casefold() in question.casefold() for term in terms)
+        if any(_term_hit(question, term) for term in terms)
     ]
     unique = set(hits)
     if len(unique) == 1:
@@ -130,6 +172,7 @@ def parse_request(question: str) -> ParsedRequest:
 
     role = detect_role(question)
     intent = detect_intent(question)
+    name_query = extract_search_name(question) if intent == "search" else None
 
     if not role and not unsupported and intent in {"rank_role", None}:
         reasons.append("محتاج تحدد المركز (مثلاً مهاجم ST، وسط DM، حارس GK...)")
@@ -139,6 +182,7 @@ def parse_request(question: str) -> ParsedRequest:
         pool=pool,
         role=role,
         intent=intent,
+        name_query=name_query,
         reasons=tuple(reasons),
         unsupported=unsupported is not None,
     )
