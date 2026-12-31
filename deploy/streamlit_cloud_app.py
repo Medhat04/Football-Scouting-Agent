@@ -33,12 +33,13 @@ _API_THREAD: threading.Thread | None = None
 def _load_streamlit_secrets() -> None:
     """Forward optional GEMINI_API_KEY from Streamlit Cloud secrets to os.environ."""
     import streamlit as st
+    from streamlit.errors import StreamlitSecretNotFoundError
 
     if "GEMINI_API_KEY" in os.environ:
         return
     try:
         key = st.secrets.get("GEMINI_API_KEY")
-    except Exception:
+    except (StreamlitSecretNotFoundError, FileNotFoundError, KeyError):
         return
     if key:
         os.environ["GEMINI_API_KEY"] = str(key)
@@ -87,6 +88,6 @@ def ensure_api_running(timeout_seconds: float = 20.0) -> None:
 _load_streamlit_secrets()
 ensure_api_running()
 
-from ui.streamlit_app import main  # noqa: E402
+from ui.streamlit_app import main
 
 main()
