@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: football-scouting-agent
+    runtime: docker
+    plan: free
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /_stcore/health
+    envVars:
+      - key: SCOUTAI_API_URL
+        value: http://127.0.0.1:8000
+      - key: SCOUTAI_SEASON_CSV
+        value: /app/data/runtime/player_season.csv
+      - key: SCOUTAI_RANKING_CSV
+        value: /app/data/runtime/ranking.csv
+      # Optional: set GEMINI_API_KEY in the Render dashboard to enable live LLM reports.
