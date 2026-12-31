@@ -31,18 +31,19 @@ _API_THREAD: threading.Thread | None = None
 
 
 def _load_streamlit_secrets() -> None:
-    """Forward optional GEMINI_API_KEY from Streamlit Cloud secrets to os.environ."""
+    """Forward optional Gemini settings from Streamlit Cloud secrets to os.environ."""
     import streamlit as st
     from streamlit.errors import StreamlitSecretNotFoundError
 
-    if "GEMINI_API_KEY" in os.environ:
-        return
-    try:
-        key = st.secrets.get("GEMINI_API_KEY")
-    except (StreamlitSecretNotFoundError, FileNotFoundError, KeyError):
-        return
-    if key:
-        os.environ["GEMINI_API_KEY"] = str(key)
+    for name in ("GEMINI_API_KEY", "GEMINI_MODEL"):
+        if name in os.environ:
+            continue
+        try:
+            value = st.secrets.get(name)
+        except (StreamlitSecretNotFoundError, FileNotFoundError, KeyError):
+            return
+        if value:
+            os.environ[name] = str(value)
 
 
 def _api_healthy() -> bool:

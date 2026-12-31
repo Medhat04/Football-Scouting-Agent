@@ -33,9 +33,19 @@ class ScoutAPIClient:
         self.base_url = (base_url or os.getenv("SCOUTAI_API_URL") or DEFAULT_BASE_URL).rstrip("/")
         self._client = httpx.Client(base_url=self.base_url, transport=transport, timeout=timeout)
 
-    def _request(self, method: str, path: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    def _request(
+        self,
+        method: str,
+        path: str,
+        payload: dict[str, Any] | None = None,
+        *,
+        timeout: float | None = None,
+    ) -> dict[str, Any]:
         try:
-            response = self._client.request(method, path, json=payload)
+            kwargs: dict[str, Any] = {"json": payload}
+            if timeout is not None:
+                kwargs["timeout"] = timeout
+            response = self._client.request(method, path, **kwargs)
         except httpx.HTTPError as error:
             raise APIError(0, "connection_error", f"cannot reach {self.base_url}: {error}") from error
         try:
@@ -73,4 +83,9 @@ class ScoutAPIClient:
         return self._request("POST", "/report", {"pool": pool, "role": role, "top_n": top_n})
 
     def ask(self, question: str, *, offline: bool = False) -> dict[str, Any]:
-        return self._request("POST", "/ask", {"question": question, "offline": offline})
+        return self._request(
+            "POST",
+            "/ask",
+            {"question": question, "offline": offline},
+            timeout=None if offline else 60.0,
+        )
