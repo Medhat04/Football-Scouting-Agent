@@ -2,3 +2,8 @@
 # identical on Windows, macOS and Linux CI checkouts.
 data/runtime/*.csv text eol=lf
 data/runtime/*.json text eol=lf
+
+# Container/shell deployment files must keep LF endings on Linux hosts.
+deploy/** text eol=lf
+render.yaml text eol=lf
+scripts/deploy_hf_space.py text eol=lf
