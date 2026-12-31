@@ -122,12 +122,30 @@ class AgentWorkflow:
             model=self.config.model if report is not None else None,
         )
 
-    def _run_tool(self, intent: str, pool: str, role: str | None, question: str) -> tuple[str, dict[str, Any]]:
+    def _run_tool(
+        self, intent: str, pool: str, role: str | None, question: str, *, name_query: str | None = None
+    ) -> tuple[str, dict[str, Any]]:
         if intent == "rank_role":
             return "rank_role", rank_role(self.context, pool, role or "")
 
         if intent == "search":
-            return "search_players", search_players(self.context, pool, role=role)
+            known = self._players_in_question(question, pool)
+            if len(known) > 1:
+                raise ToolError(
+                    "needs_clarification",
+                    "اكتب اسم لاعب واحد بس في البحث أو استخدم الـ ID",
+                    {"candidates": [name for _, name in known]},
+                )
+            if len(known) == 1:
+                name_query = known[0][1]
+            result = search_players(self.context, pool, name=name_query, role=role)
+            if name_query is not None and not result.get("players"):
+                raise ToolError(
+                    "unknown_player",
+                    f"ما لقيتش لاعب اسمه {name_query!r} في بول {pool}",
+                    {"name_query": name_query, "pool": pool, "tool": "search_players"},
+                )
+            return "search_players", result
 
         if intent == "compare":
             players = self._players_in_question(question, pool)
@@ -193,7 +211,9 @@ class AgentWorkflow:
 
         assert parsed.pool is not None
         try:
-            tool_name, tool_result = self._run_tool(parsed.intent, parsed.pool, parsed.role, question)
+            tool_name, tool_result = self._run_tool(
+                parsed.intent, parsed.pool, parsed.role, question, name_query=parsed.name_query
+            )
         except ToolError as error:
             status = "needs_clarification" if error.code == "needs_clarification" else "tool_refused"
             return self._finish(
@@ -201,6 +221,7 @@ class AgentWorkflow:
                 question=question,
                 pool=parsed.pool,
                 intent=parsed.intent,
+                tool=error.details.get("tool") if status == "tool_refused" else None,
                 knowledge=knowledge,
                 error=error.to_dict() if status == "tool_refused" else error.message,
             )
